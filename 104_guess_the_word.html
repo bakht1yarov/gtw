@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guess The Word</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap');
+
+        body {
+            background-color: #6c5ce7;
+            color: #fff;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background: #fff;
+            color: #2d3436;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            text-align: center;
+            width: 500px;
+            max-width: 90%;
+        }
+
+        h1 { margin: 0 0 20px; color: #6c5ce7; font-size: 2.5rem;}
+
+        .hint {
+            color: #a29bfe;
+            font-size: 1.1rem;
+            margin-bottom: 30px;
+        }
+
+        .word-container {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+        }
+
+        .letter-box {
+            width: 50px;
+            height: 60px;
+            border-bottom: 4px solid #6c5ce7;
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2d3436;
+            text-transform: uppercase;
+        }
+
+        .keyboard {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .key {
+            background: #dfe6e9;
+            border: none;
+            padding: 15px 0;
+            border-radius: 8px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #2d3436;
+        }
+
+        .key:hover { background: #b2bec3; }
+        .key:disabled { opacity: 0.5; cursor: not-allowed; }
+        .key.correct { background: #00b894; color: white; }
+        .key.wrong { background: #d63031; color: white; }
+
+        .status {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .mistakes { color: #d63031; }
+
+        .btn-restart {
+            background: #6c5ce7;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Guess the Word</h1>
+        <div class="hint" id="hint">Hint: ...</div>
+
+        <div class="status">
+            Mistakes: <span class="mistakes" id="mistakes">0 / 6</span>
+        </div>
+
+        <div class="word-container" id="wordContainer">
+            <!-- Letter boxes -->
+        </div>
+
+        <div class="keyboard" id="keyboard">
+            <!-- Keys -->
+        </div>
+
+        <button class="btn-restart" id="restartBtn" style="display:none;" onclick="initGame()">Play Again</button>
+    </div>
+
+    <script>
+        const wordList = [
+            { word: "javascript", hint: "The language of the web" },
+            { word: "html", hint: "Structure of a webpage" },
+            { word: "css", hint: "Styling language" },
+            { word: "react", hint: "A popular JS library by Facebook" },
+            { word: "python", hint: "Language named after a snake" },
+            { word: "developer", hint: "A person who writes code" }
+        ];
+
+        const wordContainer = document.getElementById('wordContainer');
+        const keyboard = document.getElementById('keyboard');
+        const hintEl = document.getElementById('hint');
+        const mistakesEl = document.getElementById('mistakes');
+        const restartBtn = document.getElementById('restartBtn');
+
+        let currentWord = "";
+        let mistakes = 0;
+        const maxMistakes = 6;
+        let correctLetters = [];
+
+        function initGame() {
+            // Pick rand word
+            const randItem = wordList[Math.floor(Math.random() * wordList.length)];
+            currentWord = randItem.word.toUpperCase();
+            
+            // Reset state
+            mistakes = 0;
+            correctLetters = [];
+            mistakesEl.innerText = `${mistakes} / ${maxMistakes}`;
+            hintEl.innerText = `Hint: ${randItem.hint}`;
+            restartBtn.style.display = 'none';
+
+            // Create word boxes
+            wordContainer.innerHTML = '';
+            for(let i=0; i<currentWord.length; i++) {
+                const box = document.createElement('div');
+                box.classList.add('letter-box');
+                wordContainer.appendChild(box);
+            }
+
+            // Create keyboard
+            keyboard.innerHTML = '';
+            for(let i=65; i<=90; i++) {
+                const char = String.fromCharCode(i);
+                const btn = document.createElement('button');
+                btn.classList.add('key');
+                btn.innerText = char;
+                btn.addEventListener('click', () => handleGuess(btn, char));
+                keyboard.appendChild(btn);
+            }
+        }
+
+        function handleGuess(btn, letter) {
+            btn.disabled = true;
+
+            if (currentWord.includes(letter)) {
+                btn.classList.add('correct');
+                
+                // Show letters
+                const boxes = wordContainer.querySelectorAll('.letter-box');
+                for(let i=0; i<currentWord.length; i++) {
+                    if(currentWord[i] === letter) {
+                        boxes[i].innerText = letter;
+                        correctLetters.push(letter);
+                    }
+                }
+                checkWin();
+            } else {
+                btn.classList.add('wrong');
+                mistakes++;
+                mistakesEl.innerText = `${mistakes} / ${maxMistakes}`;
+                if (mistakes === maxMistakes) {
+                    gameOver(false);
+                }
+            }
+        }
+
+        function checkWin() {
+            if (correctLetters.length === currentWord.length) {
+                gameOver(true);
+            }
+        }
+
+        function gameOver(isWin) {
+            const keys = document.querySelectorAll('.key');
+            keys.forEach(k => k.disabled = true);
+            
+            if (isWin) {
+                hintEl.innerText = "Congratulations! You found it! 🎉";
+                hintEl.style.color = '#00b894';
+            } else {
+                hintEl.innerText = `Game Over! Word was: ${currentWord} 😢`;
+                hintEl.style.color = '#d63031';
+            }
+            restartBtn.style.display = 'inline-block';
+        }
+
+        initGame();
+    </script>
+</body>
+</html>
